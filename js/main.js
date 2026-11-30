@@ -69,50 +69,52 @@ document.addEventListener("DOMContentLoaded", function () {
 
 // --- 3. imagens (fallback e delay de 5 segundos) ---
 document.addEventListener('DOMContentLoaded', () => {
-    const timeoutDuration = 5000;
-    const placeholder = '';
+    const TIMEOUT_MS = 5000;
+    const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
     document.querySelectorAll('.img-fallback').forEach(img => {
-        const originalSrc = img.getAttribute('data-src');
+        const originalSrc = img.dataset.src;
         if (!originalSrc) return;
 
-        img.src = placeholder;
         const wrapper = img.closest('.img-wrapper');
-        const iconWrapper = wrapper ? wrapper.querySelector('.img-fallback-icon') : null;
+        const icon = wrapper ? wrapper.querySelector('.img-fallback-icon') : null;
 
-        if (iconWrapper) iconWrapper.style.display = 'none';
+        const mostrarAviso = () => { if (icon) { icon.style.display = 'flex'; icon.style.opacity = '1'; } };
+        const esconderAviso = () => { if (icon) icon.style.display = 'none'; };
+
+        esconderAviso();
+
+        const separador = originalSrc.includes('?') ? '&' : '?';
+        const urlFinal = originalSrc + separador + 't=' + Date.now();
 
         const tempImg = new Image();
-        const timeout = setTimeout(() => {
-            cleanup();
-            if (iconWrapper) {
-                iconWrapper.style.display = 'flex';
-                iconWrapper.style.opacity = '1';
-            }
-        }, timeoutDuration);
+        let terminou = false;
 
-        const cleanup = () => {
-            clearTimeout(timeout);
+        const timer = setTimeout(() => {
+            if (terminou) return;
+            terminou = true;
             tempImg.onload = tempImg.onerror = null;
-        };
+            tempImg.src = PIXEL;
+            mostrarAviso();
+        }, TIMEOUT_MS);
 
         tempImg.onload = () => {
-            cleanup();
-            img.src = originalSrc;
+            if (terminou) return;
+            terminou = true;
+            clearTimeout(timer);
+            img.src = urlFinal;
             img.classList.add('loaded');
-            if (iconWrapper) {
-                iconWrapper.style.display = 'none';
-            }
+            esconderAviso();
         };
 
         tempImg.onerror = () => {
-            cleanup();
-            if (iconWrapper) {
-                iconWrapper.style.display = 'flex';
-                iconWrapper.style.opacity = '1';
-            }
+            if (terminou) return;
+            terminou = true;
+            clearTimeout(timer);
+            mostrarAviso();
         };
-        tempImg.src = originalSrc;
+
+        tempImg.src = urlFinal;
     });
 });
 
