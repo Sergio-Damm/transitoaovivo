@@ -448,42 +448,124 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // --- 10. new cetsp cams II ---
-if (document.querySelector('#cams23, #cams31, #cams180, #cams184, #cams195, #cams200, #cams210, #cams220, #cams222, #cams224, #cams225')) {
-    (function() {
-        var cams = [
-            {id:'cams23',f:1},
-            {id:'cams31',f:1},
-            {id:'cams180',f:1},
-            {id:'cams184',f:1},
-            {id:'cams195',f:1},
-            {id:'cams200',f:1},
-            {id:'cams210',f:1},
-            {id:'cams220',f:1},
-            {id:'cams222',f:1},
-            {id:'cams224',f:1},
-            {id:'cams225',f:1}
-        ];
+(function () {
+    const WORKER_URL = "/api/cetsp";
+    const DOMINIO_CET = ["cameras", "cetsp", "com", "br"].join(".");
 
-        function upd() {
-            cams.forEach(c => {
-                var img = document.getElementById(c.id);
-                if (img) {
-                    img.src = "https://cameras.cetsp.com.br/Cams/" 
-                        + c.id.replace('cams','') 
-                        + "/" 
-                        + c.f 
-                        + ".jpg?" 
-                        + new Date().getTime();
+const LIMITE_ATUAL_MS = 15 * 60 * 1000;
+    const LIMITE_ATRASADA_MS = 3 * 60 * 60 * 1000;
+    const INTERVALO_STATUS_MS = 2 * 60 * 1000;
 
-                    c.f = (c.f % 50) + 1;
-                }
+    const cams = [
+        { id: "cams23", f: 1, max: 50 },
+        { id: "cams31", f: 1, max: 50 },
+        { id: "cams48", f: 1, max: 50 },
+        { id: "cams180", f: 1, max: 50 },
+        { id: "cams184", f: 1, max: 50 },
+        { id: "cams189", f: 1, max: 50 },
+        { id: "cams191", f: 1, max: 50 },
+        { id: "cams195", f: 1, max: 50 },
+        { id: "cams200", f: 1, max: 50 },
+        { id: "cams210", f: 1, max: 50 },
+        { id: "cams220", f: 1, max: 50 },
+        { id: "cams222", f: 1, max: 50 },
+        { id: "cams224", f: 1, max: 50 },
+        { id: "cams225", f: 1, max: 50 }
+    ];
+
+    const camsPresentes = cams.filter(c => document.getElementById(c.id) !== null);
+    if (camsPresentes.length === 0) return;
+
+    function marcarSemResposta(badge) {
+        if (!badge) return;
+        badge.className = "badge bg-danger";
+        badge.innerText = "C\u00e2mera fora do ar";
+    }
+
+    function formatarDataHora(data) {
+        const dia = String(data.getDate()).padStart(2, "0");
+        const mes = String(data.getMonth() + 1).padStart(2, "0");
+        const ano = data.getFullYear();
+        const hora = String(data.getHours()).padStart(2, "0");
+        const min = String(data.getMinutes()).padStart(2, "0");
+        return "Data da imagem: " + dia + "/" + mes + "/" + ano + " \u00e0s " + hora + ":" + min + " horas";
+    }
+
+    async function checarUmaCamera(c) {
+        const badge = document.getElementById("status-" + c.id);
+        if (!badge) return;
+
+        const camNum = c.id.replace("cams", "");
+        try {
+            const res = await fetch(WORKER_URL + "?id=" + encodeURIComponent(camNum), {
+                cache: "no-store"
             });
-        }
+            if (!res.ok) {
+                marcarSemResposta(badge);
+                return;
+            }
 
-        setInterval(upd, 2000);
-        upd();
-    })();
-}
+            const data = await res.json();
+            if (data.status !== "ok" || !data.lastModified) {
+                marcarSemResposta(badge);
+                return;
+            }
+
+            const dataImg = new Date(data.lastModified);
+            if (Number.isNaN(dataImg.getTime())) {
+                marcarSemResposta(badge);
+                return;
+            }
+
+            const atrasoMs = Date.now() - dataImg.getTime();
+
+            badge.innerText = formatarDataHora(dataImg);
+
+            if (atrasoMs > LIMITE_ATRASADA_MS) {
+                badge.className = "badge bg-danger";
+            } else if (atrasoMs > LIMITE_ATUAL_MS) {
+                badge.className = "badge bg-warning text-dark";
+            } else {
+                badge.className = "badge bg-success";
+            }
+        } catch (e) {
+            marcarSemResposta(badge);
+        }
+    }
+
+    function checarStatusCameras() {
+        camsPresentes.forEach(c => {
+            checarUmaCamera(c);
+        });
+    }
+
+    function upd() {
+        const ts = Date.now();
+        camsPresentes.forEach(c => {
+            const img = document.getElementById(c.id);
+            if (!img) return;
+
+            const camNum = c.id.replace("cams", "");
+            const urlFrame = "https://" + DOMINIO_CET + "/Cams/" + camNum + "/" + c.f + ".jpg?" + ts;
+
+            img.onerror = function () {
+                if (c.f > 25 && c.max === 50) {
+                    c.max = 25;
+                    c.f = 1;
+                    img.src = "https://" + DOMINIO_CET + "/Cams/" + camNum + "/1.jpg?" + Date.now();
+                }
+            };
+
+            img.src = urlFrame;
+            c.f = (c.f % c.max) + 1;
+        });
+    }
+
+    upd();
+    checarStatusCameras();
+    setInterval(upd, 2000);
+    setInterval(checarStatusCameras, INTERVALO_STATUS_MS);
+})();
 
 // --- 11. auto-refresh geral ---
 setInterval(() => window.location.reload(), 300000);
