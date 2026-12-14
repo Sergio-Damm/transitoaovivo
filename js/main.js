@@ -449,7 +449,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // --- 10. new cetsp cams II ---
 (function () {
-    const WORKER_URL = "api/cetsp";
+    const WORKER_URL = "/api/cetsp";
     const DOMINIO_CET = ["cameras", "cetsp", "com", "br"].join(".");
 
     const LIMITE_ATUAL_MS = 30 * 60 * 1000;
