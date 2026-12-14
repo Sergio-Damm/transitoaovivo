@@ -449,36 +449,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // --- 10. new cetsp cams II ---
 (function () {
-    const WORKER_URL = "/api/cetsp";
+    const WORKER_URL = "api/cetsp";
     const DOMINIO_CET = ["cameras", "cetsp", "com", "br"].join(".");
 
-const LIMITE_ATUAL_MS = 15 * 60 * 1000;
-    const LIMITE_ATRASADA_MS = 3 * 60 * 60 * 1000;
+    const LIMITE_ATUAL_MS = 30 * 60 * 1000;
     const INTERVALO_STATUS_MS = 2 * 60 * 1000;
 
-    const cams = [
-        { id: "cams23", f: 1, max: 50 },
-        { id: "cams31", f: 1, max: 50 },
-        { id: "cams48", f: 1, max: 50 },
-        { id: "cams180", f: 1, max: 50 },
-        { id: "cams184", f: 1, max: 50 },
-        { id: "cams189", f: 1, max: 50 },
-        { id: "cams191", f: 1, max: 50 },
-        { id: "cams195", f: 1, max: 50 },
-        { id: "cams200", f: 1, max: 50 },
-        { id: "cams210", f: 1, max: 50 },
-        { id: "cams220", f: 1, max: 50 },
-        { id: "cams222", f: 1, max: 50 },
-        { id: "cams224", f: 1, max: 50 },
-        { id: "cams225", f: 1, max: 50 }
-    ];
+    const camsPresentes = Array.from(document.querySelectorAll('img[id^="cams"]'))
+        .filter(img => /^cams\d+$/.test(img.id))
+        .map(img => ({
+            id: img.id,
+            f: 1,
+            max: 50
+        }));
 
-    const camsPresentes = cams.filter(c => document.getElementById(c.id) !== null);
     if (camsPresentes.length === 0) return;
 
-    function marcarSemResposta(badge) {
+    function marcarForaDoAr(badge) {
         if (!badge) return;
-        badge.className = "badge bg-danger";
+        badge.className = "badge fw-normal bg-danger";
         badge.innerText = "C\u00e2mera fora do ar";
     }
 
@@ -501,35 +490,32 @@ const LIMITE_ATUAL_MS = 15 * 60 * 1000;
                 cache: "no-store"
             });
             if (!res.ok) {
-                marcarSemResposta(badge);
+                marcarForaDoAr(badge);
                 return;
             }
 
             const data = await res.json();
-            if (data.status !== "ok" || !data.lastModified) {
-                marcarSemResposta(badge);
+            if (data.status !== "ok" || data.httpStatus === 404 || !data.lastModified) {
+                marcarForaDoAr(badge);
                 return;
             }
 
             const dataImg = new Date(data.lastModified);
             if (Number.isNaN(dataImg.getTime())) {
-                marcarSemResposta(badge);
+                marcarForaDoAr(badge);
                 return;
             }
 
             const atrasoMs = Date.now() - dataImg.getTime();
 
             badge.innerText = formatarDataHora(dataImg);
-
-            if (atrasoMs > LIMITE_ATRASADA_MS) {
-                badge.className = "badge bg-danger";
-            } else if (atrasoMs > LIMITE_ATUAL_MS) {
-                badge.className = "badge bg-warning text-dark";
+            if (atrasoMs <= LIMITE_ATUAL_MS) {
+                badge.className = "badge fw-normal bg-success";
             } else {
-                badge.className = "badge bg-success";
+                badge.className = "badge fw-normal bg-warning text-dark";
             }
         } catch (e) {
-            marcarSemResposta(badge);
+            marcarForaDoAr(badge);
         }
     }
 
