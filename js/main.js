@@ -71,18 +71,39 @@ document.addEventListener("DOMContentLoaded", function () {
 document.addEventListener('DOMContentLoaded', () => {
     const TIMEOUT_MS = 5000;
     const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    const DOMINIO_CET = ["cameras", "cetsp", "com", "br"].join(".");
 
     document.querySelectorAll('.img-fallback').forEach(img => {
+        // Se for câmera CET-SP (ex.: cams230) e não tiver data-src no HTML, preenche automaticamente
+        if (!img.dataset.src && /^cams\d+$/.test(img.id)) {
+            const camNum = img.id.replace("cams", "");
+            img.dataset.src = "https://" + DOMINIO_CET + "/Cams/" + camNum + "/1.jpg";
+        }
+
         const originalSrc = img.dataset.src;
         if (!originalSrc) return;
 
         const wrapper = img.closest('.img-wrapper');
         const icon = wrapper ? wrapper.querySelector('.img-fallback-icon') : null;
 
-        const mostrarAviso = () => { if (icon) { icon.style.display = 'flex'; icon.style.opacity = '1'; } };
-        const esconderAviso = () => { if (icon) icon.style.display = 'none'; };
+        const mostrarAviso = () => {
+            if (icon) {
+                icon.style.display = 'flex';
+                icon.style.opacity = '1';
+            }
+        };
+        const esconderAviso = () => {
+            if (icon) {
+                icon.style.display = 'none';
+            }
+        };
 
         esconderAviso();
+
+        // Se a imagem falhar após já ter iniciado o carregamento, exibe o aviso
+        img.addEventListener('error', () => {
+            mostrarAviso();
+        });
 
         const separador = originalSrc.includes('?') ? '&' : '?';
         const urlFinal = originalSrc + separador + 't=' + Date.now();
