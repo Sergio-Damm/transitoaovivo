@@ -377,46 +377,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (!card) return;
 
-  const city = card.dataset.city;
   const lat = card.dataset.lat;
   const lon = card.dataset.lon;
 
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&hourly=precipitation_probability&timezone=America%2FSao_Paulo`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m&timezone=America%2FSao_Paulo`;
 
   try {
     const response = await fetch(url);
     const data = await response.json();
 
-    const temp = data.current.temperature_2m;
-    const code = data.current.weather_code;
-    const rainChance = data.hourly.precipitation_probability[0];
-    const condition = getCondition(code);
+    const tempRounded = Math.round(data.current.temperature_2m);
 
-    document.getElementById("weather-city").innerHTML =
-      `Previsão do tempo — ${city}`;
-
-    document.getElementById("weather-temp").innerHTML =
-      `<strong>Temperatura</strong>: ${temp} °C`;
-
-    document.getElementById("weather-condition").innerHTML =
-      `<strong>Condição</strong>: ${condition}`;
-
-    document.getElementById("weather-rain").innerHTML =
-      `<strong>Chance de chuva</strong>: ${rainChance}%`;
-
+    const tempValueEl = document.getElementById("weather-temp-value");
+    if (tempValueEl) {
+      tempValueEl.textContent = tempRounded;
+    }
   } catch (e) {
     console.error("Erro ao carregar previsão do tempo", e);
-  }
-
-  function getCondition(code) {
-    if (code === 0) return "Céu limpo";
-    if ([1, 2].includes(code)) return "Parcialmente nublado";
-    if (code === 3) return "Nublado";
-    if ([45, 48].includes(code)) return "Nevoeiro";
-    if (code >= 51 && code <= 67) return "Chuva fraca";
-    if (code >= 80 && code <= 82) return "Pancadas de chuva";
-    if (code >= 95) return "Tempestade";
-    return "Condição indefinida";
   }
 })();
 
